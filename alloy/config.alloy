@@ -1,0 +1,108 @@
+// Grafana Alloy — Log Pipeline Configuration
+// Urban.ai: Ship Pino JSON logs to Grafana Cloud Loki
+//
+// Reference: System-Monitor-Architecture.md §2.2
+//
+// Deployment: Run as ECS sidecar container alongside urban-api.
+// The Alloy agent tails log output from the API container and ships to Loki.
+
+// ---------------------------------------------------------------------------
+// 1. Log Discovery — Read container logs from Docker/ECS
+// ---------------------------------------------------------------------------
+local.file_match "api_logs" {
+  path_targets = [
+    { __path__ = "/var/log/containers/urban-api*.log" },
+  ]
+  sync_period = "5s"
+}
+
+loki.source.file "api_logs" {
+  targets    = local.file_match.api_logs.targets
+  forward_to = [loki.process.pino_parser.receiver]
+}
+
+// ---------------------------------------------------------------------------
+// 2. Log Processing — Parse Pino JSON and extract labels
+// ---------------------------------------------------------------------------
+loki.process "pino_parser" {
+  // Parse the Pino JSON log line
+  stage.json {
+    expressions = {
+      level     = "level",
+      msg       = "msg",
+      module    = "module",
+      trace_id  = "requestId",
+      society   = "societyId",
+      timestamp = "time",
+    }
+  }
+
+  // Map Pino numeric levels to string labels
+  stage.replace {
+    expression = "(10)"
+    source     = "level"
+    replace    = "trace"
+  }
+  stage.replace {
+    expression = "(20)"
+    source     = "level"
+    replace    = "debug"
+  }
+  stage.replace {
+    expression = "(30)"
+    source     = "level"
+    replace    = "info"
+  }
+  stage.replace {
+    expression = "(40)"
+    source     = "level"
+    replace    = "warn"
+  }
+  stage.replace {
+    expression = "(50)"
+    source     = "level"
+    replace    = "error"
+  }
+  stage.replace {
+    expression = "(60)"
+    source     = "level"
+    replace    = "fatal"
+  }
+
+  // Set labels for Loki indexing
+  stage.labels {
+    values = {
+      level      = "level",
+      module     = "module",
+      trace_id   = "trace_id",
+      society_id = "society",
+    }
+  }
+
+  // Use the Pino timestamp as the log timestamp
+  stage.timestamp {
+    source = "timestamp"
+    format = "RFC3339"
+  }
+
+  forward_to = [loki.write.grafana_cloud.receiver]
+}
+
+// ---------------------------------------------------------------------------
+// 3. Loki Output — Ship to Grafana Cloud
+// ---------------------------------------------------------------------------
+loki.write "grafana_cloud" {
+  endpoint {
+    url = env("LOKI_URL")
+
+    basic_auth {
+      username = env("LOKI_USERNAME")
+      password = env("LOKI_PASSWORD")
+    }
+  }
+
+  external_labels = {
+    app = "urban-api",
+    env = env("ENVIRONMENT"),
+  }
+}

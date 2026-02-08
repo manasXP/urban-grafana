@@ -1,0 +1,19 @@
+{
+  "name": "urban-grafana",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Grafana dashboard-as-code, alert rules, and observability config for Urban.ai",
+  "scripts": {
+    "format": "prettier --write '**/*.{json,yaml,yml,md}'",
+    "format:check": "prettier --check '**/*.{json,yaml,yml,md}'",
+    "lint:json": "node -e \"const fs=require('fs');const g=require('glob');g.sync('dashboards/*.json').forEach(f=>{try{JSON.parse(fs.readFileSync(f,'utf8'));console.log('OK:',f)}catch(e){console.error('FAIL:',f,e.message);process.exit(1)}})\"",
+    "validate": "npm run format:check && npm run lint:json"
+  },
+  "devDependencies": {
+    "glob": "^11.0.0",
+    "prettier": "^3.4.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

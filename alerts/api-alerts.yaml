@@ -1,0 +1,99 @@
+# API Alert Rules — Urban.ai
+# Reference: System-Monitor-Architecture.md §4.1
+# Import via Grafana Alerting > Alert Rules > Import
+
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: API Alerts
+    folder: Urban.ai
+    interval: 1m
+    rules:
+      - uid: urban-api-high-error-rate
+        title: "High API Error Rate"
+        condition: error_rate
+        for: 5m
+        labels:
+          severity: critical
+          team: backend
+          domain: api
+        annotations:
+          summary: "5xx error rate > 5% for 5 minutes"
+          description: "API 5xx error rate is {{ $value }}%. Check Sentry for new errors and recent deployments."
+          runbook_url: "https://github.com/urban-ai/urban-ai/blob/main/docs/infrastructure/Monitoring-Alerting-Playbook.md#111-api-5xx-error-rate-spike"
+        data:
+          - refId: error_rate
+            datasourceUid: prometheus
+            model:
+              expr: |
+                (
+                  sum(rate(http_requests_total{status=~"5.."}[5m]))
+                  /
+                  sum(rate(http_requests_total[5m]))
+                ) * 100 > 5
+              intervalMs: 15000
+              maxDataPoints: 43200
+
+      - uid: urban-api-slow-response
+        title: "Slow API Response (p95)"
+        condition: latency_p95
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+          domain: api
+        annotations:
+          summary: "API p95 latency > 2s for 5 minutes"
+          description: "API p95 response time is {{ $value }}s. Check for slow DB queries or upstream service issues."
+        data:
+          - refId: latency_p95
+            datasourceUid: prometheus
+            model:
+              expr: |
+                histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 2
+              intervalMs: 15000
+              maxDataPoints: 43200
+
+      - uid: urban-api-zero-traffic
+        title: "Zero API Traffic"
+        condition: zero_requests
+        for: 5m
+        labels:
+          severity: critical
+          team: backend
+          domain: api
+        annotations:
+          summary: "No API requests received for 5 minutes during business hours"
+          description: "API has received zero requests. Verify the service is running and load balancer is healthy."
+        data:
+          - refId: zero_requests
+            datasourceUid: prometheus
+            model:
+              expr: |
+                sum(rate(http_requests_total[5m])) == 0
+              intervalMs: 15000
+              maxDataPoints: 43200
+
+      - uid: urban-api-request-spike
+        title: "API Request Spike"
+        condition: request_spike
+        for: 5m
+        labels:
+          severity: info
+          team: backend
+          domain: api
+        annotations:
+          summary: "Request rate 3x above baseline for 5 minutes"
+          description: "API request rate is {{ $value }}x the 1-hour baseline. May indicate a traffic spike or DDoS."
+        data:
+          - refId: request_spike
+            datasourceUid: prometheus
+            model:
+              expr: |
+                sum(rate(http_requests_total[5m]))
+                /
+                sum(rate(http_requests_total[1h] offset 5m))
+                > 3
+              intervalMs: 15000
+              maxDataPoints: 43200

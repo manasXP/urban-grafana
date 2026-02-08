@@ -1,0 +1,40 @@
+{
+  "uid": "urban-business-kpis",
+  "title": "Business KPIs",
+  "description": "Executive-level view of platform adoption and financial health",
+  "tags": ["urban-ai", "business", "kpi", "executive"],
+  "timezone": "Asia/Kolkata",
+  "editable": true,
+  "graphTooltip": 0,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "refresh": "5m",
+  "fiscalYearStartMonth": 3,
+  "panels": [],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "type": "custom",
+        "label": "Environment",
+        "current": {
+          "text": "production",
+          "value": "production"
+        },
+        "options": [
+          { "text": "production", "value": "production", "selected": true },
+          { "text": "staging", "value": "staging", "selected": false },
+          { "text": "development", "value": "development", "selected": false }
+        ],
+        "query": "production,staging,development"
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "schemaVersion": 39,
+  "version": 0
+}

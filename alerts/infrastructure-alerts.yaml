@@ -1,0 +1,100 @@
+# Infrastructure Alert Rules — Urban.ai
+# Reference: System-Monitor-Architecture.md §4.3
+# Import via Grafana Alerting > Alert Rules > Import
+
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: Infrastructure Alerts
+    folder: Urban.ai
+    interval: 1m
+    rules:
+      - uid: urban-infra-high-cpu
+        title: "High CPU Utilization"
+        condition: high_cpu
+        for: 10m
+        labels:
+          severity: warning
+          team: devops
+          domain: infrastructure
+        annotations:
+          summary: "CPU utilization > 80% for 10 minutes"
+          description: "ECS service CPU is at {{ $value }}%. Consider scaling out or investigating CPU-intensive operations."
+        data:
+          - refId: high_cpu
+            datasourceUid: cloudwatch
+            model:
+              dimensions:
+                ClusterName: ["urban-production"]
+                ServiceName: ["urban-api"]
+              metricName: CPUUtilization
+              namespace: AWS/ECS
+              statistic: Average
+              period: "60"
+
+      - uid: urban-infra-high-memory
+        title: "High Memory Utilization"
+        condition: high_memory
+        for: 10m
+        labels:
+          severity: warning
+          team: devops
+          domain: infrastructure
+        annotations:
+          summary: "Memory utilization > 85% for 10 minutes"
+          description: "ECS service memory is at {{ $value }}%. Risk of OOM kills. Consider scaling or investigating memory leaks."
+        data:
+          - refId: high_memory
+            datasourceUid: cloudwatch
+            model:
+              dimensions:
+                ClusterName: ["urban-production"]
+                ServiceName: ["urban-api"]
+              metricName: MemoryUtilization
+              namespace: AWS/ECS
+              statistic: Average
+              period: "60"
+
+      - uid: urban-infra-container-restarts
+        title: "Container Restart Loop"
+        condition: restart_loop
+        for: 15m
+        labels:
+          severity: critical
+          team: devops
+          domain: infrastructure
+        annotations:
+          summary: "ECS task restarted > 3 times in 15 minutes"
+          description: "Container is crash-looping. Check ECS task logs and Sentry for crash details."
+        data:
+          - refId: restart_loop
+            datasourceUid: cloudwatch
+            model:
+              dimensions:
+                ClusterName: ["urban-production"]
+                ServiceName: ["urban-api"]
+              metricName: RunningTaskCount
+              namespace: ECS/ContainerInsights
+              statistic: SampleCount
+              period: "900"
+
+      - uid: urban-infra-redis-memory
+        title: "Redis Memory High"
+        condition: redis_memory
+        for: 10m
+        labels:
+          severity: warning
+          team: devops
+          domain: infrastructure
+        annotations:
+          summary: "Redis memory usage > 80% of allocated"
+          description: "Upstash Redis memory is at {{ $value }}%. Evictions may start. Review cache TTLs and key patterns."
+        data:
+          - refId: redis_memory
+            datasourceUid: prometheus
+            model:
+              expr: |
+                redis_memory_used_bytes / redis_memory_max_bytes * 100 > 80
+              intervalMs: 15000
+              maxDataPoints: 43200

@@ -1,0 +1,98 @@
+# Database Alert Rules — Urban.ai
+# Reference: System-Monitor-Architecture.md §4.2
+# Import via Grafana Alerting > Alert Rules > Import
+
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: Database Alerts
+    folder: Urban.ai
+    interval: 1m
+    rules:
+      - uid: urban-db-high-connections
+        title: "High Database Connection Count"
+        condition: high_connections
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+          domain: database
+        annotations:
+          summary: "Connection pool utilization > 80% for 5 minutes"
+          description: "Database connection pool is at {{ $value }}% utilization. Consider scaling the pool or investigating connection leaks."
+          runbook_url: "https://github.com/urban-ai/urban-ai/blob/main/docs/infrastructure/Monitoring-Alerting-Playbook.md#112-database-connection-pool-exhaustion"
+        data:
+          - refId: high_connections
+            datasourceUid: prometheus
+            model:
+              expr: |
+                (pg_stat_activity_count / pg_settings_max_connections) * 100 > 80
+              intervalMs: 15000
+              maxDataPoints: 43200
+
+      - uid: urban-db-slow-queries
+        title: "Slow Database Queries"
+        condition: slow_queries
+        for: 10m
+        labels:
+          severity: warning
+          team: backend
+          domain: database
+        annotations:
+          summary: "Mean query execution time > 1s for 10 minutes"
+          description: "Database queries are averaging {{ $value }}s. Check pg_stat_statements for problematic queries."
+        data:
+          - refId: slow_queries
+            datasourceUid: prometheus
+            model:
+              expr: |
+                rate(db_query_duration_seconds_sum[5m])
+                /
+                rate(db_query_duration_seconds_count[5m])
+                > 1
+              intervalMs: 15000
+              maxDataPoints: 43200
+
+      - uid: urban-db-replication-lag
+        title: "Database Replication Lag"
+        condition: replication_lag
+        for: 5m
+        labels:
+          severity: critical
+          team: backend
+          domain: database
+        annotations:
+          summary: "Replication lag > 30s for 5 minutes"
+          description: "Read replica is {{ $value }}s behind primary. Business KPI queries may show stale data."
+        data:
+          - refId: replication_lag
+            datasourceUid: cloudwatch
+            model:
+              dimensions:
+                DBInstanceIdentifier: ["urban-read-replica"]
+              metricName: ReplicaLag
+              namespace: AWS/RDS
+              statistic: Maximum
+              period: "60"
+
+      - uid: urban-db-pool-exhausted
+        title: "Connection Pool Exhausted"
+        condition: pool_exhausted
+        for: 2m
+        labels:
+          severity: critical
+          team: backend
+          domain: database
+        annotations:
+          summary: "Zero available database connections for 2 minutes"
+          description: "All database connections are in use. New requests will fail. Immediate action required."
+          runbook_url: "https://github.com/urban-ai/urban-ai/blob/main/docs/infrastructure/Monitoring-Alerting-Playbook.md#112-database-connection-pool-exhaustion"
+        data:
+          - refId: pool_exhausted
+            datasourceUid: prometheus
+            model:
+              expr: |
+                pg_stat_activity_count >= pg_settings_max_connections
+              intervalMs: 15000
+              maxDataPoints: 43200

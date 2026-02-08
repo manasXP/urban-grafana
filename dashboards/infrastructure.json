@@ -1,0 +1,40 @@
+{
+  "uid": "urban-infra",
+  "title": "Infrastructure",
+  "description": "Monitor cloud infrastructure health and resource utilization",
+  "tags": ["urban-ai", "infrastructure", "aws", "ecs"],
+  "timezone": "Asia/Kolkata",
+  "editable": true,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "fiscalYearStartMonth": 3,
+  "panels": [],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "type": "custom",
+        "label": "Environment",
+        "current": {
+          "text": "production",
+          "value": "production"
+        },
+        "options": [
+          { "text": "production", "value": "production", "selected": true },
+          { "text": "staging", "value": "staging", "selected": false },
+          { "text": "development", "value": "development", "selected": false }
+        ],
+        "query": "production,staging,development"
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "schemaVersion": 39,
+  "version": 0
+}

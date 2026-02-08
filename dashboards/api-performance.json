@@ -1,0 +1,48 @@
+{
+  "uid": "urban-api-performance",
+  "title": "API Performance",
+  "description": "Monitor backend health, latency, and throughput in real-time",
+  "tags": ["urban-ai", "api", "performance"],
+  "timezone": "Asia/Kolkata",
+  "editable": true,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "fiscalYearStartMonth": 3,
+  "panels": [],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "type": "custom",
+        "label": "Environment",
+        "current": {
+          "text": "production",
+          "value": "production"
+        },
+        "options": [
+          { "text": "production", "value": "production", "selected": true },
+          { "text": "staging", "value": "staging", "selected": false },
+          { "text": "development", "value": "development", "selected": false }
+        ],
+        "query": "production,staging,development"
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "Deployments",
+        "datasource": "-- Grafana --",
+        "enable": true,
+        "iconColor": "blue",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "schemaVersion": 39,
+  "version": 0
+}

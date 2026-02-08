@@ -1,0 +1,20 @@
+# Grafana Dashboard Provisioning — Urban.ai
+# Reference: https://grafana.com/docs/grafana/latest/administration/provisioning/#dashboards
+#
+# Place this file in /etc/grafana/provisioning/dashboards/
+# and the dashboard JSON files in the configured path.
+
+apiVersion: 1
+
+providers:
+  - name: Urban.ai Dashboards
+    orgId: 1
+    folder: Urban.ai
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards/urban-ai
+      foldersFromFilesStructure: false

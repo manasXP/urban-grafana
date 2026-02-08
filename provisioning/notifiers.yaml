@@ -1,0 +1,88 @@
+# Grafana Notification Channel Provisioning — Urban.ai
+# Reference: System-Monitor-Architecture.md §5
+#
+# These are contact points for Grafana Alerting.
+# Configure via Grafana UI (Alerting > Contact points) or provision via API.
+#
+# Environment variables must be set in the Grafana instance.
+
+apiVersion: 1
+
+contactPoints:
+  # --------------------------------------------------------------------------
+  # Slack — Primary notification channel for all alert severities
+  # --------------------------------------------------------------------------
+  - orgId: 1
+    name: Slack Critical
+    receivers:
+      - uid: slack-critical
+        type: slack
+        settings:
+          url: ${SLACK_WEBHOOK_CRITICAL}
+          recipient: "#alerts-critical"
+          title: |
+            {{ template "slack.title" . }}
+          text: |
+            {{ template "slack.text" . }}
+
+  - orgId: 1
+    name: Slack High
+    receivers:
+      - uid: slack-high
+        type: slack
+        settings:
+          url: ${SLACK_WEBHOOK_HIGH}
+          recipient: "#alerts-high"
+
+  - orgId: 1
+    name: Slack Medium
+    receivers:
+      - uid: slack-medium
+        type: slack
+        settings:
+          url: ${SLACK_WEBHOOK_MEDIUM}
+          recipient: "#alerts-medium"
+
+  # --------------------------------------------------------------------------
+  # PagerDuty — Critical alert escalation and on-call routing
+  # --------------------------------------------------------------------------
+  - orgId: 1
+    name: PagerDuty
+    receivers:
+      - uid: pagerduty
+        type: pagerduty
+        settings:
+          integrationKey: ${PAGERDUTY_INTEGRATION_KEY}
+          severity: critical
+          class: urban-ai
+
+# --------------------------------------------------------------------------
+# Notification Policies — Route alerts to appropriate channels
+# --------------------------------------------------------------------------
+policies:
+  - orgId: 1
+    receiver: Slack Medium
+    group_by:
+      - alertname
+      - domain
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+    routes:
+      - receiver: Slack Critical
+        matchers:
+          - severity = critical
+        continue: true
+        group_wait: 10s
+        repeat_interval: 1h
+
+      - receiver: PagerDuty
+        matchers:
+          - severity = critical
+        group_wait: 10s
+        repeat_interval: 1h
+
+      - receiver: Slack High
+        matchers:
+          - severity = warning
+        repeat_interval: 2h

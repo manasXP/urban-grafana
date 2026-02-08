@@ -1,0 +1,40 @@
+{
+  "uid": "urban-db-health",
+  "title": "Database Health",
+  "description": "Monitor Neon Postgres performance, connections, and query patterns",
+  "tags": ["urban-ai", "database", "postgres", "neon"],
+  "timezone": "Asia/Kolkata",
+  "editable": true,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-3h",
+    "to": "now"
+  },
+  "refresh": "1m",
+  "fiscalYearStartMonth": 3,
+  "panels": [],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "type": "custom",
+        "label": "Environment",
+        "current": {
+          "text": "production",
+          "value": "production"
+        },
+        "options": [
+          { "text": "production", "value": "production", "selected": true },
+          { "text": "staging", "value": "staging", "selected": false },
+          { "text": "development", "value": "development", "selected": false }
+        ],
+        "query": "production,staging,development"
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "schemaVersion": 39,
+  "version": 0
+}

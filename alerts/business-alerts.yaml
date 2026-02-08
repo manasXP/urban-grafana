@@ -1,0 +1,90 @@
+# Business Alert Rules — Urban.ai
+# Reference: System-Monitor-Architecture.md §4.4
+# Import via Grafana Alerting > Alert Rules > Import
+
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: Business Alerts
+    folder: Urban.ai
+    interval: 1m
+    rules:
+      - uid: urban-biz-payment-failure-spike
+        title: "Payment Failure Spike"
+        condition: payment_failures
+        for: 15m
+        labels:
+          severity: critical
+          team: backend
+          domain: business
+        annotations:
+          summary: "Payment failure rate > 20% for 15 minutes"
+          description: "{{ $value }}% of payment attempts are failing. Check Razorpay dashboard and gateway connectivity."
+          runbook_url: "https://github.com/urban-ai/urban-ai/blob/main/docs/infrastructure/Monitoring-Alerting-Playbook.md#113-payment-processing-failure"
+        data:
+          - refId: payment_failures
+            datasourceUid: prometheus
+            model:
+              expr: |
+                (
+                  sum(rate(payment_transactions_total{status="failed"}[15m]))
+                  /
+                  sum(rate(payment_transactions_total[15m]))
+                ) * 100 > 20
+              intervalMs: 15000
+              maxDataPoints: 43200
+
+      - uid: urban-biz-helpdesk-sla-breach
+        title: "Helpdesk SLA Breach"
+        condition: sla_breach
+        for: 1h
+        labels:
+          severity: warning
+          team: backend
+          domain: business
+        annotations:
+          summary: "Helpdesk SLA compliance < 70% for 1 hour"
+          description: "Only {{ $value }}% of tickets are being resolved within SLA. Review ticket assignment and escalation rules."
+        data:
+          - refId: sla_breach
+            datasourceUid: postgresql
+            model:
+              rawSql: |
+                SELECT
+                  CASE WHEN COUNT(*) = 0 THEN 100
+                  ELSE (
+                    COUNT(*) FILTER (
+                      WHERE resolved_at IS NOT NULL
+                        AND resolved_at <= created_at + (
+                          SELECT sla_hours FROM ticket_categories tc WHERE tc.id = t.category_id
+                        ) * INTERVAL '1 hour'
+                    )::float / COUNT(*) * 100
+                  )
+                  END AS sla_compliance
+                FROM tickets t
+                WHERE created_at >= NOW() - INTERVAL '7 days'
+                  AND status IN ('resolved', 'closed')
+              format: table
+
+      - uid: urban-biz-zero-dau
+        title: "Zero Active Users"
+        condition: zero_dau
+        for: 30m
+        labels:
+          severity: warning
+          team: backend
+          domain: business
+        annotations:
+          summary: "No user activity for 30 minutes during business hours (8 AM–10 PM IST)"
+          description: "Zero API requests from authenticated users. Verify auth service and API are functioning."
+        data:
+          - refId: zero_dau
+            datasourceUid: prometheus
+            model:
+              expr: |
+                sum(rate(http_requests_total{authenticated="true"}[30m])) == 0
+                and
+                hour() >= 2 and hour() <= 16
+              intervalMs: 15000
+              maxDataPoints: 43200

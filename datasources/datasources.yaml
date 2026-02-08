@@ -1,0 +1,84 @@
+# Grafana Data Source Provisioning — Urban.ai
+# Reference: System-Monitor-Architecture.md §2
+#
+# Usage:
+#   Copy to /etc/grafana/provisioning/datasources/ or configure via Grafana API.
+#   Set environment variables for all ${PLACEHOLDER} values.
+
+apiVersion: 1
+
+datasources:
+  # --------------------------------------------------------------------------
+  # Prometheus — Application Metrics
+  # Source: NestJS prom-client /metrics endpoint, scraped by Grafana Cloud
+  # --------------------------------------------------------------------------
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    access: proxy
+    url: ${PROMETHEUS_URL}
+    isDefault: true
+    editable: false
+    jsonData:
+      httpMethod: POST
+      prometheusType: Mimir
+      timeInterval: "15s"
+      httpHeaderName1: X-Scope-OrgID
+    secureJsonData:
+      httpHeaderValue1: ${PROMETHEUS_USERNAME}
+      password: ${PROMETHEUS_PASSWORD}
+
+  # --------------------------------------------------------------------------
+  # Loki — Structured Logs
+  # Source: Pino JSON logs shipped via Grafana Alloy
+  # --------------------------------------------------------------------------
+  - name: Loki
+    type: loki
+    uid: loki
+    access: proxy
+    url: ${LOKI_URL}
+    editable: false
+    jsonData:
+      httpHeaderName1: X-Scope-OrgID
+      maxLines: 1000
+    secureJsonData:
+      httpHeaderValue1: ${LOKI_USERNAME}
+      password: ${LOKI_PASSWORD}
+
+  # --------------------------------------------------------------------------
+  # PostgreSQL — Business KPIs
+  # Source: Neon Postgres read replica (direct connection)
+  # --------------------------------------------------------------------------
+  - name: PostgreSQL
+    type: postgres
+    uid: postgresql
+    access: proxy
+    url: ${POSTGRES_HOST}:5432
+    editable: false
+    jsonData:
+      database: ${POSTGRES_DATABASE:-neondb}
+      sslmode: require
+      maxOpenConns: 5
+      maxIdleConns: 2
+      connMaxLifetime: 600
+      postgresVersion: 1600
+      timescaledb: false
+    secureJsonData:
+      user: ${POSTGRES_USER}
+      password: ${POSTGRES_PASSWORD}
+
+  # --------------------------------------------------------------------------
+  # CloudWatch — AWS Infrastructure Metrics
+  # Source: ECS, RDS/Neon, ElastiCache/Upstash, S3/R2, ALB
+  # --------------------------------------------------------------------------
+  - name: CloudWatch
+    type: cloudwatch
+    uid: cloudwatch
+    access: proxy
+    editable: false
+    jsonData:
+      authType: keys
+      defaultRegion: ${AWS_REGION:-ap-south-1}
+    secureJsonData:
+      accessKey: ${AWS_ACCESS_KEY_ID}
+      secretKey: ${AWS_SECRET_ACCESS_KEY}
